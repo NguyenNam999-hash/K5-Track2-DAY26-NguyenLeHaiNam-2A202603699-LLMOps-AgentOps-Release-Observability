@@ -63,8 +63,55 @@ def decide_and_record(*, release_id: str, gate_result: dict, candidate, baseline
        stage = "production"; override = dict override (nếu có) hoặc None;
        production_version_after = version đang giữ nhãn production SAU khi xử lý xong.
     """
-    # TODO CP4: hoàn thành hàm này.
-    raise NotImplementedError("TODO CP4: decide_and_record")
+    decision = gate_result["decision"]
+    if decision not in ("PASS", "FAIL", "INCONCLUSIVE"):
+        raise ValueError(f"Gate decision không hợp lệ: {decision}")
+
+    override_ok = False
+    if override is not None:
+        override_ok = (
+            override.get("name") in policy.get("allowed_overrides", [])
+            and isinstance(override.get("reason"), str) and bool(override["reason"].strip())
+            and isinstance(override.get("ticket"), str) and bool(override["ticket"].strip())
+        )
+        if not override_ok:
+            raise ValueError("Override không hợp lệ: cần tên trong allowed_overrides, reason và ticket khác rỗng.")
+
+    entry = registry.register(candidate)
+    if decision == "PASS":
+        action = "promoted"
+    elif override_ok:
+        action = "override-promoted"
+    elif decision == "FAIL":
+        action = "blocked"
+    else:
+        action = "paused"
+
+    if action in ("promoted", "override-promoted"):
+        reason = (f"gate {decision}" if override is None
+                  else f"override {override['name']}: {override['reason']} ({override['ticket']})")
+        registry.set_label(entry["version"], "production", reason=reason)
+
+    production_version_after = registry.by_label("production")["version"]
+    record = {
+        "release_id": release_id,
+        "timestamp": now(),
+        "actor": actor,
+        "stage": "production",
+        "decision": decision,
+        "action": action,
+        "candidate_version": entry["version"],
+        "candidate_digest": candidate.digest,
+        "baseline_version": baseline_entry["version"],
+        "baseline_digest": baseline_entry["digest"],
+        "policy_version": policy["policy_version"],
+        "dataset_version": dataset_version,
+        "evidence": evidence,
+        "override": override,
+        "production_version_after": production_version_after,
+    }
+    append_audit(audit_path, record)
+    return record
 
 
 # ---------------------------------------------------------------------------
