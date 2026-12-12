@@ -1,0 +1,11 @@
+CP5 — trace của candidate hotfix (version cand-5b144237, digest sha256:5b144237ee84a25d)
+Nguồn: submission/reports/rel-3e18a1224d-candidate.json
+
+T010  trace_id 82e81b9cbe50d732d56b0270ee06a0a4  latency 2005.3 ms  cost $0.0014925
+      output {"category": "giao_tre", "priority": "P2", "escalate": false, ...}
+T047  trace_id 7d859ab70d748e2bc6df996368e0cf10  latency 1993.8 ms  cost $0.0014850
+      output {"category": "giao_tre", "priority": "P1", "escalate": true, ...}
+
+Đối chiếu baseline v2 (cùng bộ ticket): p95 1141 ms, cost/item $0.000090.
+Hotfix: p95 1994 ms (ratio 1.75), cost/item $0.001495 (ratio 16.61) -> vượt policy.
+Nguyên nhân gốc: diff v2 -> v3 chỉ đổi `model` từ logix-mini sang logix-pro.

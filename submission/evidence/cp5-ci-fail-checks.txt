@@ -1,0 +1,8 @@
+gate	Eval gate cho các bundle trong PR	2026-12-12T08:24:04.5938158Z GATE (gate-v1): FAIL
+gate	Eval gate cho các bundle trong PR	2026-12-12T08:24:04.5938380Z   [OK ] json_valid_rate          1.0000 >= 0.95
+gate	Eval gate cho các bundle trong PR	2026-12-12T08:24:04.5938660Z   [OK ] tool_error_rate          0.0000 <= 0.05
+gate	Eval gate cho các bundle trong PR	2026-12-12T08:24:04.5938943Z   [OK ] score_drop              -0.0667 <= 0.02
+gate	Eval gate cho các bundle trong PR	2026-12-12T08:24:04.5939212Z   [X  ] p95_latency_ratio        1.7477 <= 1.3
+gate	Eval gate cho các bundle trong PR	2026-12-12T08:24:04.5939481Z   [X  ] cost_ratio              16.6111 <= 2.0
+gate	Eval gate cho các bundle trong PR	2026-12-12T08:24:04.5939840Z   - p95_latency_ratio: 1.7477208976157084 không đạt <= 1.3
+gate	Eval gate cho các bundle trong PR	2026-12-12T08:24:04.5940203Z   - cost_ratio: 16.61111111111111 không đạt <= 2.0

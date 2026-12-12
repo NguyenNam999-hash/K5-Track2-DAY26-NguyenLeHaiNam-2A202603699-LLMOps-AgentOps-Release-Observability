@@ -1,0 +1,1 @@
+gate	fail	8s	https://github.com/NguyenNam999-hash/K5-Track2-DAY26-NguyenLeHaiNam-2A202603699-LLMOps-AgentOps-Release-Observability/actions/runs/48952008571/job/150561213016	
