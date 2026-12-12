@@ -1,6 +1,6 @@
 # Báo cáo cá nhân · Day26 Release gate — Nguyễn Lê Hải Nam · 2A202603699
 
-> Mọi số liệu dưới đây lấy từ report JSON do CLI sinh ra trong `submission/reports/`, trace Langfuse của chính tôi và `release/audit_log.jsonl`. Ảnh chụp giao diện Langfuse/GitHub chưa có trong repo; bằng chứng thay thế là trace id, log chạy và URL workflow trong `submission/evidence/`.
+> Mọi số liệu dưới đây lấy từ report JSON do CLI sinh ra trong `submission/reports/`, trace Langfuse của chính tôi và `release/audit_log.jsonl`. Bằng chứng bao gồm ảnh chụp giao diện Langfuse/GitHub, trace id, log chạy và URL workflow trong `submission/evidence/`.
 
 ## 1. Thông tin
 
@@ -16,9 +16,16 @@
 Chạy `python src/part1_adk_tracing.py`; log đầy đủ ở `submission/evidence/cp1-run.log`. Trace id lấy từ Langfuse (`GET /api/public/v2/observations`):
 
 - Example 1 (hello agent + span tool `say_hello`): trace `e9253bd13d244c586662aaf44032639e`, gồm `invocation [hello_app]` → `agent_run [hello_agent]` → 2 `call_llm` và span `say_hello`. Output `Hello Langfuse 👋`.
+![cp1-trace-example1](submission/evidence/cp1-trace-example1.png)
 - Example 2 (tên/tag/metadata): trace `cf1fcd0956b7673d9dace656bc2d2b42`, name `hello-agent-request`, tags `google-adk`, `cookbook`, metadata `example = named-trace`.
+![cp1-trace-named](submission/evidence/cp1-trace-named.png)
+
 - Example 3 (pipeline, span riêng từng agent): trace `52faa6fc2ba98604064277fb7122e23d`, có `invoke_workflow research_pipeline`, `agent_run [researcher]` và `agent_run [writer]`; writer tóm tắt đúng bullet của researcher nhờ session state.
+![cp1-trace-pipeline](submission/evidence/cp1-trace-pipeline.png)
+
 - Example 4 (score): trace `f4aba8d603f9b58da44d1c5794302005`, span `adk-request`; score `user-feedback` = 1 (NUMERIC, comment "The answer was helpful.") gắn vào trace này. Log in `Scored trace_id: f4aba8d603f9b58da44d1c5794302005`.
+![cp1-trace-score](submission/evidence/cp1-trace-score.png)
+
 
 Vì sao Example 2 phải dùng `run_async()`: `propagate_attributes(...)` gắn name/tags/metadata vào OpenTelemetry context đang chạy. `runner.run()` là API đồng bộ, vòng lặp của nó không giữ context async nên các attribute không đi vào span. `run_async()` chạy trong cùng async context nên span con nhận đúng trace name, tags và metadata — quan sát được ở trace `cf1fcd09...` so với trace Example 1 không có metadata.
 
@@ -29,7 +36,11 @@ Vì sao Example 2 phải dùng `run_async()`: `propagate_attributes(...)` gắn 
 - Metric baseline v1 (`submission/reports/eval-v1-417e8368.json`, n=20, coverage 100%): score **68.3%**; category 85.0%, priority **55.0%**, escalate 65.0%; json_valid 100%; tool_error 0%; p95 1074 ms; cost/item $0.000064.
 - Field yếu nhất: **priority** (55%). Hai trace minh họa:
   - T003, trace `e8092a39ed81e978ca320bb600a3d5f1`: gold `priority=P1` nhưng v1 trả `P3`, kèm category `giao_tre` đúng. Ticket: đơn LX571497 giao trễ 5 ngày.
+![cp2-langfuse-filter-v1-1](submission/evidence/cp2-langfuse-filter-v1-1.png)
+
   - T021, trace `f0094d38ed0a028f7e9185a703ce2cbb`: gold `priority=P1` nhưng v1 trả `P3` (hàng vỡ, giá trị 11.5 triệu).
+![cp2-langfuse-filter-v1-2](submission/evidence/cp2-langfuse-filter-v1-2.png)
+
   - Nguyên nhân: prompt v1 chỉ liệt kê P1/P2/P3 mà không có luật phân loại, nên mock LLM dùng xác suất priority thấp (0.62 thay vì 0.90 khi có luật).
 - Sửa `v1.yaml` sau khi đăng ký: `status`/`eval --label production` báo `File release/bundles/v1.yaml đã bị sửa sau khi đăng ký: digest ... khác ...` và dừng (`src/run.py::_production_bundle`). Đúng, vì version phải bất biến: trace, report và audit của v1 phải luôn trỏ về đúng bytes đã chạy; muốn đổi thì tạo bundle mới để digest/version mới.
 
@@ -55,7 +66,14 @@ Vì sao Example 2 phải dùng `run_async()`: `propagate_attributes(...)` gắn 
 - Đánh đổi: cost ratio **1.4063** (giới hạn 2.0) và p95 ratio **1.0626** (giới hạn 1.3), json_valid 100%, tool_error 0% — tất cả trong policy `gate-v1`. Prompt dài hơn làm input token tăng ~40% chi phí, latency tăng ~6%.
 - Release `paused`: `rel-57d3c79399` lúc 08:23:14 UTC (`release --judge-timeout 0.3`), lý do `judge_coverage=0.65 < 0.9`, production vẫn v1. Release `promoted`: `rel-c11b1ca426` lúc 08:23:20 UTC, gate PASS, production v2. Log: `submission/evidence/cp4-release-paused.txt`, `submission/evidence/cp4-release-promoted.txt`.
 - PR check xanh: PR #2 (https://github.com/NguyenNam999-hash/K5-Track2-DAY26-NguyenLeHaiNam-2A202603699-LLMOps-AgentOps-Release-Observability/pull/2), workflow run 48951859072, check `gate` = pass; log trong `submission/evidence/cp4-pr-green.txt`.
+![cp4-pr-green.png](submission/evidence/cp4-pr-green.png)
+
 - Cùng ticket T003: v1 trace `3827cc976eb45840c20eca82e957a7be` (version `v1-417e8368`) trả `priority=P3` (sai); v2 trace `34a852e81670e9f8147c6601bbd080f7` (version `cand-4102bad2`) trả `priority=P1` (đúng). Chi tiết: `submission/evidence/cp4-trace-v1-vs-v2.txt`.
+![cp4-trace-v1](submission/evidence/cp4-trace-v1.png)
+
+_______________
+![cp4-trace-v2](submission/evidence/cp4-trace-v2.png)
+
 
 ## 6. CP5 — Báo cáo sự cố hotfix
 
@@ -68,13 +86,19 @@ Vì sao Example 2 phải dùng `run_async()`: `propagate_attributes(...)` gắn 
 - **Thay đổi trong hotfix** (`python src/run.py diff --a release/bundles/v2.yaml --b release/bundles/v3-hotfix.yaml`): chỉ khác trường pinned `model`: `logix-mini` → `logix-pro`. Prompt, params, tools giữ nguyên.
 - **Nguyên nhân gốc** và chuỗi bằng chứng: đổi model sang `logix-pro` làm mỗi request đắt ~16.6 lần và chậm ~1.75 lần. Gate hỏng đúng 2 check: `p95_latency_ratio = 1.7477 > 1.3` và `cost_ratio = 16.6111 > 2.0` (log `submission/evidence/cp5-ci-fail-checks.txt`, `cp5-release-blocked.txt`). Hai trace candidate (version `cand-5b144237`):
   - T010, trace `82e81b9cbe50d732d56b0270ee06a0a4`: latency 2005.3 ms, cost $0.0014925.
+![cp5-trace-hotfix-1.png](submission/evidence/cp5-trace-hotfix-1.png)
+
   - T047, trace `7d859ab70d748e2bc6df996368e0cf10`: latency 1993.8 ms, cost $0.0014850.
+![cp5-trace-hotfix-2.png](submission/evidence/cp5-trace-hotfix-2.png)
+
   - Baseline v2 cùng bộ ticket: p95 1141 ms, cost $0.000090 → chi phí tăng 16.6x dù score chỉ tăng 91.7% → 98.3%.
 - **Nếu policy chỉ có ngưỡng tuyệt đối**: lỗi này **không bị bắt**. Score 98.3% vượt mọi ngưỡng chất lượng tuyệt đối (json_valid 100%, tool_error 0%), và không có ngưỡng tuyệt đối nào cho cost/latency. Chỉ các check tương đối `cost_ratio` và `p95_latency_ratio` so với baseline mới phát hiện chi phí gấp 16.6 lần và độ trễ gấp 1.75 lần.
 - **Override**: route `emergency-promotion-v1`, reason "Sales ép lên ngay trong tối nay cho chiến dịch lễ; quản lý đã chấp nhận rủi ro chi phí và độ trễ.", ticket `INC-20261212-01`. Override nên bị giới hạn: chỉ một số route được policy cho phép, bắt buộc reason + ticket, ghi audit bất biến, có thời hạn và người phê duyệt thứ hai; override không được bỏ qua cảnh báo mà chỉ hoãn, kèm tự động rollback/cảnh báo khi metric vượt ngưỡng.
 - **Rollback**: `python src/run.py rollback --to-version 2 --reason "..." --ticket INC-20261212-01`, chạy 08:25:16, mất **6 giây** kể từ lần override trước đó và không chạy eval/deploy lại — chỉ dời nhãn `production` trong registry. Nhanh hơn rollback code vì không build, không deploy, không chờ CI; bundle v2 vẫn còn nguyên trong registry.
 - **Phòng ngừa**: thêm check tuyệt đối cho `cost_per_item_usd` và `p95_latency_ms`; chặn đổi `model` nếu không có phê duyệt riêng; bắt buộc canary trước khi promote; alert khi cost/latency production lệch > 30% so với baseline.
 - PR check đỏ: PR #3 (https://github.com/NguyenNam999-hash/K5-Track2-DAY26-NguyenLeHaiNam-2A202603699-LLMOps-AgentOps-Release-Observability/pull/3), run 48952008571, check `gate` = fail; log `submission/evidence/cp5-pr-red.txt`.
+![cp5-pr-red.png](submission/evidence/cp5-pr-red.png)
+
 
 ## 7. Bonus
 
