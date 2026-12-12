@@ -59,3 +59,6 @@ python src/run.py rollback --to-version N --reason "..." --ticket INC-...
 - CP4 requires a deliberately PAUSED run: `release --judge-timeout 0.3` simulates unjudged samples.
 - Do not read `src/lab/faults.py` to guess the CP5 root cause. Diagnose from `diff`, gate report, and traces; the report must cite your own evidence.
 - Report template: `report/individual/MSSV_HoTen.md`; rename to `<MSSV>_<HoTenKhongDau>.md` before submitting. Never commit `.env` or screenshots exposing keys.
+- Langfuse Cloud removed the v3 trace-read API (`GET /api/public/traces` → 410 since 2026-11-16). Read spans/traces with `GET /api/public/v2/observations`; trace-level name/tags are not returned there.
+- If `eval-gate` does not run on a new PR, re-enable repository Actions (`PUT /repos/:owner/:repo/actions/permissions` with `enabled=true`) and push an empty commit; this was a GitHub-side hiccup, not a YAML bug.
+- `cp1` needs `opentelemetry-util-genai` on top of `requirements.txt`; the Gemini free tier is 5 req/min, so prefer `GEMINI_MODEL=gemini-3.5-flash-lite` in `.env`.
