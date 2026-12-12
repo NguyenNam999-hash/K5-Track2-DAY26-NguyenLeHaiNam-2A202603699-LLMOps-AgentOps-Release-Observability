@@ -1,0 +1,11 @@
+CP4 — cùng ticket T003, trace v1 vs candidate v2 (Langfuse HTTP API v2, GET /api/public/v2/observations)
+
+v1   trace_id 3827cc976eb45840c20eca82e957a7be  version v1-417e8368
+     output {"category": "giao_tre", "priority": "P3", "escalate": true, ...}
+     gold   priority P1 -> sai
+
+v2   trace_id 34a852e81670e9f8147c6601bbd080f7  version cand-4102bad2
+     output {"category": "giao_tre", "priority": "P1", "escalate": true, ...}
+     gold   priority P1 -> đúng
+
+Ghi chú: Langfuse Cloud đã bỏ API đọc trace v3 (410, sunset 2026-11-16). Dùng v2 observations.

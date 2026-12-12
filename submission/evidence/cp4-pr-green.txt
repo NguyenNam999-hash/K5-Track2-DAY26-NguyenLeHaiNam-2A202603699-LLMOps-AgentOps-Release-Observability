@@ -1,0 +1,1 @@
+gate	pass	10s	https://github.com/NguyenNam999-hash/K5-Track2-DAY26-NguyenLeHaiNam-2A202603699-LLMOps-AgentOps-Release-Observability/actions/runs/48951859072/job/150560730095	
